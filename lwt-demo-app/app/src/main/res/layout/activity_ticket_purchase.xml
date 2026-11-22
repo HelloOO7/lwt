@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:orientation="vertical">
+
+    <cz.spojenka.lwt.demoapp.TitleBar
+        android:id="@+id/tbTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
+        android:layout_marginTop="@dimen/activity_vertical_margin"
+        android:layout_marginBottom="@dimen/section_margin_normal"
+        android:text="@string/ticket_purchase_title"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:marginWindowInsets="horizontal|top" />
+
+    <!-- filler -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <Button
+        android:id="@+id/btnPurchase"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/ticket_purchase_button_text_blank"
+        android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
+        android:drawableTop="@drawable/ic_shopping_cart_24px"
+        android:drawableTint="?attr/colorOnPrimary"
+        app:marginWindowInsets="horizontal|bottom"
+        android:layout_marginTop="@dimen/section_margin_normal"
+        android:layout_marginBottom="@dimen/activity_vertical_margin" />
+</LinearLayout>

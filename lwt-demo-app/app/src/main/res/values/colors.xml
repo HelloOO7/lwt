@@ -8,6 +8,12 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="litacka_primary">#43b02a</color>
+    <color name="litacka_primary_variant">#2e7d1f</color>
+    <color name="litacka_primary_muted">#a5d6a7</color>
+    <color name="litacka_secondary">#00B501</color>
+    <color name="litacka_secondary_variant">#018802</color>
+    <color name="litacka_secondary_muted">#87D887</color>
 
     <color name="delay_ok">#43A047</color>
     <color name="delay_mid">#FF9800</color>

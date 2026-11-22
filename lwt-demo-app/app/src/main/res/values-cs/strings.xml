@@ -255,8 +255,23 @@
     <string name="ticket_offers_title">Nabídka jízdenek</string>
     <string name="ticket_offer_network_all">celá síť</string>
     <string name="ticket_offer_panel_prague">Praha</string>
-    <string name="ticket_offer_panel_pid_single">Pražská integrovaná doprava</string>
-    <string name="ticket_offer_panel_network">Síťové jízdenky</string>
+    <string name="ticket_offer_panel_pid_single">PID jednotlivé</string>
+    <string name="ticket_offer_panel_pid_day">PID celodenní</string>
     <string name="ticket_offer_panel_other">Další jízdenky</string>
     <string name="ticket_offer_panel_extra">Doplňkové služby</string>
+    <string name="ticket_offer_panel_group">Skupinové</string>
+    <string name="ticket_purchase_title">Nákup jízdenek</string>
+    <string name="ticket_purchase_button_text_blank">Koupit</string>
+    <string name="ticket_offer_price_caption">cena</string>
+    <string name="customer_profile_adult">dospělý</string>
+    <string name="customer_profile_reduced">zvýhodněné</string>
+    <string name="customer_profile_senior">senior</string>
+    <string name="customer_profile_disabled">ZTP</string>
+    <string name="product_cat_bike">kolo</string>
+    <string name="product_cat_dog">zvíře</string>
+    <string name="product_cat_luggage">zavazadlo</string>
+    <string name="product_cat_cable_car">lanovka</string>
+    <string name="product_cat_group_3">skupina 2+1</string>
+    <string name="product_cat_group_6">skupina 2+4</string>
+    <string name="ticket_purchase_button_text_format">Koupit za %1$s</string>
 </resources>

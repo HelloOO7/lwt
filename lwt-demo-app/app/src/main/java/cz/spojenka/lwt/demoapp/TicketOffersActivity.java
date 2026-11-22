@@ -2,14 +2,10 @@ package cz.spojenka.lwt.demoapp;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.util.Log;
 import android.util.TypedValue;
-import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.google.android.material.divider.MaterialDivider;
 import com.google.android.material.textview.MaterialTextView;
 
 import java.time.Duration;
@@ -19,25 +15,19 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.PluralsRes;
 import androidx.annotation.StringRes;
-import androidx.appcompat.widget.AppCompatImageView;
-import androidx.core.content.res.ResourcesCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import cz.dpp.praguepublictransport.LitackaUtils;
 import cz.spojenka.android.ui.activity.BaseActivity;
 import cz.spojenka.android.ui.helpers.BasicListAdapter;
-import cz.spojenka.android.ui.helpers.FlexBoxGapDrawable;
 import cz.spojenka.android.ui.helpers.HorizontalSpaceItemDecoration;
 import cz.spojenka.android.ui.helpers.VerticalSpaceItemDecoration;
 import cz.spojenka.android.ui.view.LoadingPlaceholderContainer;
@@ -60,7 +50,7 @@ public class TicketOffersActivity extends BaseActivity {
     private final List<Object> uiElements = new ArrayList<>();
     private ProductAdapter adapter;
 
-    private Set<String> knownZones = new HashSet<>();
+    private final Set<String> knownZones = new HashSet<>();
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -101,7 +91,8 @@ public class TicketOffersActivity extends BaseActivity {
         uiElements.clear();
         addProductPanel(R.string.ticket_offer_panel_prague, products, this::isPragueProduct);
         addProductPanel(R.string.ticket_offer_panel_pid_single, products, this::isStandardSinglePIDProduct);
-        addProductPanel(R.string.ticket_offer_panel_network, products, this::isNetworkTicket);
+        addProductPanel(R.string.ticket_offer_panel_pid_day, products, this::isPIDWholeDay);
+        addProductPanel(R.string.ticket_offer_panel_group, products, this::isGroupProduct);
         addProductPanel(R.string.ticket_offer_panel_other, products, Predicate.not(this::isExtraProduct));
         addProductPanel(R.string.ticket_offer_panel_extra, products, this::isExtraProduct);
         adapter.notifyDataSetChanged();
@@ -127,15 +118,19 @@ public class TicketOffersActivity extends BaseActivity {
     }
 
     private boolean isPragueProduct(ProductResponse p) {
-        return allZonesMatch(p, LitackaUtils::isPragueZone) && !isExtraProduct(p);
+        return allZonesMatch(p, LitackaUtils::isPragueZone);
     }
 
     private boolean isStandardSinglePIDProduct(ProductResponse p) {
-        return p.zoneCount() != null && !isExtraProduct(p);
+        return !isPIDWholeDay(p) && !isPragueProduct(p) && !isExtraProduct(p);
     }
 
-    private boolean isNetworkTicket(ProductResponse p) {
-        return p.zoneCount() == null && !isPragueProduct(p) && !isExtraProduct(p);
+    private boolean isPIDWholeDay(ProductResponse p) {
+        return p.validityDuration().equals(Duration.ofDays(1));
+    }
+
+    private boolean isGroupProduct(ProductResponse p) {
+        return p.category() == ProductCategory.GROUP_3 || p.category() == ProductCategory.GROUP_6;
     }
 
     private boolean isExtraProduct(ProductResponse p) {
@@ -188,11 +183,12 @@ public class TicketOffersActivity extends BaseActivity {
     }
 
     private String adjustEligibleZonesForCPMatch(ProductResponse p) {
-        if (p.zoneCount() == null) {
+        Integer zoneCount = adjustZoneCountForCPMatch(p);
+        if (zoneCount == null) {
             return p.eligibleZones();
         }
         // can not add prague with less than 3 zones
-        if (p.zoneCount() < 3) {
+        if (zoneCount < 3) {
             return p.eligibleZones();
         }
         // not a single ticket
@@ -213,8 +209,17 @@ public class TicketOffersActivity extends BaseActivity {
         return LitackaUtils.createCommaSeparatedList(LitackaUtils.sortZonesForPrint(List.copyOf(zones)));
     }
 
+    private Integer adjustZoneCountForCPMatch(ProductResponse p) {
+        if (isStandardSinglePIDProduct(p)) {
+            if (p.zoneCount() == null) {
+                return LitackaUtils.parseCommaSeparatedList(p.eligibleZones()).size();
+            }
+        }
+        return p.zoneCount();
+    }
+
     private ProductBundleKey makeProductKey(ProductResponse p) {
-        return new ProductBundleKey(adjustEligibleZonesForCPMatch(p), p.zoneCount(), p.validityDuration(), p.validityType(), getProductCategoryIfSpecial(p));
+        return new ProductBundleKey(adjustEligibleZonesForCPMatch(p), adjustZoneCountForCPMatch(p), p.validityDuration(), p.validityType(), getProductCategoryIfSpecial(p));
     }
 
     private ProductCategory getProductCategoryIfSpecial(ProductResponse p) {
@@ -240,11 +245,12 @@ public class TicketOffersActivity extends BaseActivity {
         }
 
         private static final Comparator<ProductBundleKey> DEFAULT_COMPARATOR =
-                Comparator.comparing(ProductBundleKey::numZones, Comparator.nullsLast(Comparator.naturalOrder()))
+                Comparator
+                        .comparing(ProductBundleKey::specialCategory, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(ProductBundleKey::numZones, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(ProductBundleKey::validity)
                         .thenComparing(ProductBundleKey::validityType)
-                        .thenComparing(ProductBundleKey::applicableZonesNullIfEmpty, Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(ProductBundleKey::specialCategory, Comparator.nullsLast(Comparator.naturalOrder()));
+                        .thenComparing(ProductBundleKey::applicableZonesNullIfEmpty, Comparator.nullsLast(Comparator.naturalOrder()));
 
         @Override
         public int compareTo(ProductBundleKey o) {
@@ -269,7 +275,6 @@ public class TicketOffersActivity extends BaseActivity {
 
         public static final int VT_TITLE = 1;
         public static final int VT_PRODUCT = 2;
-
 
         @NonNull
         @Override
@@ -335,98 +340,38 @@ public class TicketOffersActivity extends BaseActivity {
 
     private class ProductViewHolder extends BasicListAdapter.BasicViewHolder<ProductBundle> {
 
-        private final ProductBundleViewBinding binding;
+        private final ProductViewController viewController;
 
         public ProductViewHolder(ProductBundleViewBinding binding) {
             super(binding.getRoot());
-            this.binding = binding;
-            int spacing = ViewUtils.dpToPx(binding.getRoot(), 4);
-            binding.fblCustomerProfiles.setDividerDrawableHorizontal(FlexBoxGapDrawable.vertical(spacing));
-            binding.fblCustomerProfiles.setDividerDrawableVertical(FlexBoxGapDrawable.horizontal(spacing));
+            viewController = new ProductViewController(binding);
         }
 
         @Override
         public void bind(ProductBundle item) {
             ProductBundleKey key = item.key();
-            if (key.numZones() != null) {
-                setTextForNumZones(key.numZones());
+            List<String> zonesList = LitackaUtils.parseCommaSeparatedList(key.applicableZones());
+            boolean hasAllZones = key.applicableZones() != null && Set.copyOf(zonesList).containsAll(knownZones) && (key.numZones() == null || key.numZones() == zonesList.size());
+            if (hasAllZones) {
+                viewController.setZonesWholeNetwork();
+            } else if (key.numZones() != null) {
+                viewController.setTextForNumZones(key.numZones());
+            } else if (key.applicableZones() != null && !key.applicableZones().isEmpty()) {
+                viewController.setTextForZoneRange(zonesList);
             } else {
-                if (key.applicableZones() == null || key.applicableZones().isEmpty() || Set.copyOf(LitackaUtils.parseCommaSeparatedList(key.applicableZones())).containsAll(knownZones)) {
-                    binding.tvZonesTitle.setText(R.string.ticket_offer_network_symbol);
-                    binding.tvZonesSubtitle.setText(R.string.ticket_offer_network_all);
-                } else {
-                    List<String> zonesList = LitackaUtils.parseCommaSeparatedList(key.applicableZones());
-                    binding.tvZonesTitle.setText(formatConciseZoneDescription(zonesList));
-                    binding.tvZonesSubtitle.setText(itemView.getResources().getQuantityString(R.plurals.zones_pid, 999));
-                }
+                viewController.setZonesWholeNetwork();
             }
-            setTextForValidity(key.validity(), key.validityType());
+            viewController.setTextForValidity(key.validity(), key.validityType());
 
-            binding.fblCustomerProfiles.removeAllViews();
-            for (ProductCategory cat : item.getProductCategories()) {
-                addProductCatIcon(cat);
-            }
-        }
+            viewController.showCustomerProfiles(item.getProductCategories());
 
-        private String formatConciseZoneDescription(List<String> zones) {
-            zones = LitackaUtils.sortZonesForPrint(zones);
-            if (zones.size() <= 3) {
-                return String.join("/", zones);
+            if (key.specialCategory() != null && item.products().size() == 1) {
+                viewController.setProductTitle(item.products().get(0).title());
             } else {
-                return itemView.getContext().getString(R.string.ticket_offer_zone_range, zones.get(0), zones.get(zones.size() - 1));
+                viewController.setProductTitle(null);
             }
-        }
 
-        private void setTextForNumZones(int numZones) {
-            binding.tvZonesTitle.setText(String.format(Locale.getDefault(), "%d", numZones));
-            binding.tvZonesSubtitle.setText(itemView.getResources().getQuantityString(R.plurals.zones_pid_genitive, numZones));
-        }
-
-        private void setTextForValidity(Duration validity, ProductValidityType validityType) {
-            float count;
-            int formatCount;
-            @PluralsRes int unit;
-            if (validityType == ProductValidityType.TO_MIDNIGHT) {
-                count = 1;
-                unit = R.plurals.product_validity_days;
-                formatCount = (int) count;
-            } else {
-                if (validity.toHours() < 2) {
-                    count = validity.toMinutes();
-                    unit = R.plurals.product_validity_minutes;
-                    formatCount = (int) count;
-                } else {
-                    count = validity.toMinutes() / 60f;
-                    formatCount = (int) count;
-                    if (count == formatCount) {
-                        unit = R.plurals.product_validity_hours;
-                    } else {
-                        unit = R.plurals.product_validity_hours_fractional;
-                    }
-                }
-            }
-            binding.tvTimeTitle.setText(String.format(Locale.getDefault(), "%.0f", count));
-            binding.tvTimeSubtitle.setText(itemView.getContext().getResources().getQuantityString(unit, formatCount));
-        }
-
-        private void addProductCatIcon(ProductCategory cat) {
-            int id = getProductCatIcon(cat);
-            if (id == ResourcesCompat.ID_NULL) {
-                return;
-            }
-            ImageView iv = new AppCompatImageView(binding.getRoot().getContext());
-            iv.setImageResource(id);
-            binding.fblCustomerProfiles.addView(iv);
-        }
-
-        private @DrawableRes int getProductCatIcon(ProductCategory cat) {
-            return switch (cat) {
-                case ADULT -> R.drawable.customer_profile_adult;
-                case REDUCED -> R.drawable.customer_profile_reduced;
-                case SENIOR -> R.drawable.customer_profile_senior;
-                case DISABLED -> R.drawable.customer_profile_disabled;
-                default -> ResourcesCompat.ID_NULL;
-            };
+            itemView.setOnClickListener(v -> startActivity(TicketPurchaseActivity.newIntent(TicketOffersActivity.this, item.products())));
         }
     }
 }

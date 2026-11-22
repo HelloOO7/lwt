@@ -53,6 +53,7 @@ public class TitleBar extends LinearLayout {
         icon = new ImageView(getContext());
         text = new TextView(getContext());
         text.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        text.setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Title);
 
         var iconLP = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT);
         iconLP.setMarginEnd(getResources().getDimensionPixelSize(R.dimen.item_margin_normal));

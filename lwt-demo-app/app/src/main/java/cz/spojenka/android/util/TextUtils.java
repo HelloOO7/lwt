@@ -140,7 +140,7 @@ public class TextUtils {
      * @param style The style to apply, see {@link StyleSpan}
      * @return The styled text
      */
-    public static CharSequence createStyledText(String value, int style) {
+    public static CharSequence createStyledText(CharSequence value, int style) {
         SpannableString spannableString = SpannableString.valueOf(value);
         spannableString.setSpan(new StyleSpan(style), 0, value.length(), Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
         return spannableString;

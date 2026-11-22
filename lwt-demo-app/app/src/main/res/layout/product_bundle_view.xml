@@ -4,70 +4,68 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardElevation="6dp">
+    app:cardElevation="4dp"
+    app:cardCornerRadius="4dp"
+    android:foreground="?android:attr/selectableItemBackground">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:paddingVertical="@dimen/item_margin_normal"
-        android:paddingHorizontal="@dimen/section_margin_normal">
+        android:paddingHorizontal="@dimen/section_margin_normal"
+        android:minHeight="72dp">
 
         <TextView
             android:id="@+id/tvZonesTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            tools:text="4"
-            android:textAppearance="@style/TextAppearance.AppCompat.Title"
-            android:textSize="@dimen/text_title_l"
-            app:layout_constraintEnd_toEndOf="@+id/tvZonesSubtitle"
-            app:layout_constraintStart_toStartOf="@id/tvZonesSubtitle"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
-            android:id="@+id/tvZonesSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:layout_marginVertical="@dimen/item_margin_normal"
+            app:layout_constraintBottom_toTopOf="@id/tvProductTitle"
+            app:layout_constraintEnd_toStartOf="@+id/tvTimeTitle"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/tvTimeSubtitle"
-            app:layout_constraintTop_toBottomOf="@+id/tvZonesTitle"
-            tools:text="pásma" />
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="4" />
 
         <TextView
             android:id="@+id/tvTimeTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            tools:text="60"
-            android:textAppearance="@style/TextAppearance.AppCompat.Title"
-            android:textSize="@dimen/text_title_l"
-            app:layout_constraintEnd_toEndOf="@+id/tvTimeSubtitle"
-            app:layout_constraintStart_toStartOf="@id/tvTimeSubtitle"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
-            android:id="@+id/tvTimeSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/tvZonesSubtitle"
-            app:layout_constraintTop_toBottomOf="@+id/tvTimeTitle"
-            tools:text="minut" />
+            android:layout_marginVertical="@dimen/item_margin_normal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            app:layout_constraintBottom_toTopOf="@id/tvProductTitle"
+            app:layout_constraintEnd_toStartOf="@id/fblCustomerProfiles"
+            app:layout_constraintStart_toEndOf="@id/tvZonesTitle"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="60" />
 
         <com.google.android.flexbox.FlexboxLayout
             android:id="@+id/fblCustomerProfiles"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            app:flexDirection="row"
-            app:flexWrap="wrap"
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            app:flexDirection="column"
             app:justifyContent="center"
-            android:layout_marginTop="@dimen/item_margin_normal"
+            app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
             app:showDividerHorizontal="middle"
-            app:showDividerVertical="middle"
-            app:layout_constraintTop_toBottomOf="@+id/tvZonesSubtitle">
+            app:showDividerVertical="middle">
 
         </com.google.android.flexbox.FlexboxLayout>
+
+        <TextView
+            android:id="@+id/tvProductTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            tools:text="Skupinova 13+37"
+            android:gravity="center"
+            android:visibility="gone"
+            tools:visibility="visible"
+            app:layout_constraintEnd_toStartOf="@id/fblCustomerProfiles"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.cardview.widget.CardView>

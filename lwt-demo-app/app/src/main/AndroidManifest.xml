@@ -66,6 +66,7 @@
         <activity android:name=".LWTTechChoiceActivity" android:exported="false" />
         <activity android:name=".InspectionPrerequisitesActivity" android:exported="false" />
         <activity android:name=".TicketOffersActivity" android:exported="false" />
+        <activity android:name=".TicketPurchaseActivity" android:exported="false" />
 
         <service
             android:name=".BleScanService"

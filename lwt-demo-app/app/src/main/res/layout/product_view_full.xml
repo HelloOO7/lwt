@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <GridLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:columnCount="4"
+        android:rowCount="2"
+        android:minHeight="72dp"
+        android:padding="@dimen/item_margin_normal">
+
+        <!-- Row 0 -->
+        <TextView
+            android:id="@+id/tvZonesValue"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_row="0"
+            android:layout_column="0"
+            android:layout_columnWeight="1"
+            android:layout_gravity="bottom|fill_horizontal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            tools:text="4" />
+
+        <TextView
+            android:id="@+id/tvTimeValue"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_row="0"
+            android:layout_column="1"
+            android:layout_columnWeight="1"
+            android:layout_gravity="bottom|fill_horizontal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            tools:text="60" />
+
+        <ImageView
+            android:id="@+id/ivCustomerProfile"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_row="0"
+            android:layout_column="2"
+            android:layout_columnWeight="1"
+            android:layout_gravity="center"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:paddingVertical="@dimen/item_margin_small"
+            tools:ignore="ContentDescription"
+            tools:src="@drawable/customer_profile_adult" />
+
+        <TextView
+            android:id="@+id/tvPrice"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_row="0"
+            android:layout_column="3"
+            android:layout_columnWeight="1"
+            android:layout_gravity="bottom|fill_horizontal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            tools:text="10" />
+
+        <!-- Row 1 -->
+        <TextView
+            android:id="@+id/tvZonesCaption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_row="1"
+            android:layout_column="0"
+            android:layout_columnWeight="1"
+            android:layout_gravity="top|fill_horizontal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            tools:text="pásma" />
+
+        <TextView
+            android:id="@+id/tvTimeCaption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_row="1"
+            android:layout_column="1"
+            android:layout_columnWeight="1"
+            android:layout_gravity="top|fill_horizontal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            tools:text="minut" />
+
+        <TextView
+            android:id="@+id/tvCustomerProfileDesc"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_row="1"
+            android:layout_column="2"
+            android:layout_columnWeight="1"
+            android:layout_gravity="top|fill_horizontal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            tools:text="adult" />
+
+        <TextView
+            android:id="@+id/tvPriceCaption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_row="1"
+            android:layout_column="3"
+            android:layout_columnWeight="1"
+            android:layout_gravity="top|fill_horizontal"
+            android:layout_marginHorizontal="@dimen/item_margin_normal"
+            android:gravity="center"
+            tools:text="Kč" />
+
+    </GridLayout>
+</FrameLayout>

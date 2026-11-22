@@ -257,9 +257,25 @@
     <string name="ticket_offer_network_all">network-wide</string>
     <string name="ticket_offer_zone_range" translatable="false">%1$s–%2$s</string>
     <string name="ticket_offer_panel_prague">Prague</string>
-    <string name="ticket_offer_panel_pid_single">Prague integrated transport (PID)</string>
-    <string name="ticket_offer_panel_network">Network tickets</string>
+    <string name="ticket_offer_panel_pid_single">PID single tickets</string>
+    <string name="ticket_offer_panel_pid_day">PID 24-hour tickets</string>
     <string name="ticket_offer_panel_other">Other tickets</string>
     <string name="ticket_offer_panel_extra">Additional services</string>
     <string name="ticket_offer_network_symbol" translatable="false">∞</string>
+    <string name="ticket_offer_panel_group">Groups</string>
+    <string name="ticket_purchase_title">Ticket purchase</string>
+    <string name="ticket_purchase_button_text_blank">Purchase</string>
+    <string name="ticket_offer_price_caption">price</string>
+    <string name="customer_profile_adult">adult</string>
+    <string name="customer_profile_reduced">reduced</string>
+    <string name="customer_profile_senior">senior</string>
+    <string name="customer_profile_disabled">disabled</string>
+    <string name="product_cat_bike">bike</string>
+    <string name="product_cat_dog">animal</string>
+    <string name="product_cat_luggage">luggage</string>
+    <string name="product_cat_cable_car">cable car</string>
+    <string name="product_cat_group_3">group 2+1</string>
+    <string name="product_cat_group_6">group 2+4</string>
+    <string name="ticket_purchase_count_format" translatable="false">%1$d×</string>
+    <string name="ticket_purchase_button_text_format">Purchase for %1$s</string>
 </resources>

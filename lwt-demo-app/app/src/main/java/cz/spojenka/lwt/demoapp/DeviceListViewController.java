@@ -152,7 +152,7 @@ public class DeviceListViewController {
             }
         }.attach(lifecycleOwner, viewModel.getDeviceResults());
 
-        if (loadingView == null) {
+        if (loadingAdapter != null) {
             recyclerView.setAdapter(new ConcatAdapter(itemAdapter, loadingAdapter));
         } else {
             // this is a workaround for a crash caused by ConcatAdapter and LayoutTransition being used
@@ -250,7 +250,7 @@ public class DeviceListViewController {
     }
 
     private int computeMainListVisibility() {
-        return itemAdapter.getItemCount() > 0 ? View.VISIBLE : View.GONE;
+        return itemAdapter.getItemCount() > 0 || (loadingAdapter != null && computeLoadingVisibility() == View.VISIBLE) ? View.VISIBLE : View.GONE;
     }
 
     private int computeLoadingVisibility() {

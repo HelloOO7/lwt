@@ -37,6 +37,7 @@
                     android:layout_gravity="start|center_vertical"
                     android:layout_weight="1"
                     android:text="@string/ticket_activation_title"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Title"
                     android:textSize="@dimen/text_title_l" />
 
                 <TextView
