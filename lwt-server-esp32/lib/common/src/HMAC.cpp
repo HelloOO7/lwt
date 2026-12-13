@@ -3,7 +3,7 @@
 template<typename THMAC>
 ByteVector HMACForKey(const ByteSpan& key, const ByteSpan& message) {
     auto hmac = THMAC::ImportKey(key);
-    ByteVector hash(THMAC::KEY_SIZE);
+    ByteVector hash(THMAC::DIGEST_SIZE);
     hmac.Compute(message, WritableByteSpan(hash));
     return hash;
 }

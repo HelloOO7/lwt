@@ -7,7 +7,8 @@
 template<psa_algorithm_t Alg, typename THash>
 class HMAC {
 public:
-    static constexpr size_t KEY_SIZE = THash{}.size();
+    static constexpr size_t DIGEST_SIZE = THash{}.size();
+    static constexpr size_t KEY_SIZE = DIGEST_SIZE;
 
 private:
     psa_key_id_t m_KeyId{ PSA_KEY_ID_NULL };
@@ -39,16 +40,31 @@ public:
         return *this;
     }
 
-    static HMAC<Alg, THash> ImportKey(const ByteSpan& keyData) {
-        psa_key_attributes_t keyAttributes = PSA_KEY_ATTRIBUTES_INIT;
+    static void FillKeyAttributes(psa_key_attributes_t& keyAttributes) {
         psa_set_key_usage_flags(&keyAttributes, PSA_KEY_USAGE_SIGN_MESSAGE | PSA_KEY_USAGE_VERIFY_MESSAGE);
         psa_set_key_algorithm(&keyAttributes, Alg);
         psa_set_key_type(&keyAttributes, PSA_KEY_TYPE_HMAC);
+        psa_set_key_bits(&keyAttributes, KEY_SIZE * 8);
+    }
+
+    static HMAC<Alg, THash> ImportKey(const ByteSpan& keyData) {
+        psa_key_attributes_t keyAttributes = PSA_KEY_ATTRIBUTES_INIT;
+        FillKeyAttributes(keyAttributes);
 
         psa_key_id_t keyId;
         assert(psa_import_key(&keyAttributes, keyData.data(), keyData.size(), &keyId) == PSA_SUCCESS);
 
         return HMAC<Alg, THash>(keyId, true);
+    }
+
+    static psa_key_id_t GenerateVolatileKey() {
+        psa_key_attributes_t keyAttributes = PSA_KEY_ATTRIBUTES_INIT;
+        FillKeyAttributes(keyAttributes);
+
+        psa_key_id_t keyId;
+        assert(psa_generate_key(&keyAttributes, &keyId) == PSA_SUCCESS);
+
+        return keyId;
     }
 
     int Compute(const ByteSpan& message, const WritableByteSpan& hash) const {

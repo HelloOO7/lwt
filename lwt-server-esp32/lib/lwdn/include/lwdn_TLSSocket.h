@@ -8,6 +8,7 @@
 #include <functional>
 #include <optional>
 #include "CommonTypes.h"
+#include "HMAC.h"
 
 namespace lwdn {
 
@@ -18,11 +19,13 @@ namespace lwdn {
     private:
         mbedtls_ssl_config& m_SSLConfig;
         mbedtls_ssl_ticket_context* m_TicketContext{ nullptr };
+        std::optional<HMACSHA256> m_TicketHMAC;
 
     public:
         TLSConfig(mbedtls_ssl_config& sslConfig);
 
         void EnableSessionTickets(mbedtls_ssl_ticket_context* ticketContext);
+        HMACSHA256* GetTicketHMAC();
     };
 
     class TLSContext {
@@ -36,6 +39,7 @@ namespace lwdn {
         mbedtls_ssl_context m_SSLContext;
 
         mbedtls_ssl_ticket_context* m_TicketContext{ nullptr };
+        HMACSHA256* m_TicketHMAC{ nullptr };
         ByteVector m_TicketExtraData;
 
         VerifyFunc m_OriginalVerifyFunc{ nullptr };

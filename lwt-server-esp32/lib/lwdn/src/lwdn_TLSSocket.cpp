@@ -20,11 +20,19 @@ namespace lwdn {
         m_TicketContext = ticketContext;
         // base - will be overwritten when used with TLSContext
         mbedtls_ssl_conf_session_tickets_cb(&m_SSLConfig, mbedtls_ssl_ticket_write, mbedtls_ssl_ticket_parse, m_TicketContext);
+        m_TicketHMAC.emplace(HMACSHA256::GenerateVolatileKey(), true);
     }
+
+    HMACSHA256* TLSConfig::GetTicketHMAC() {
+        return m_TicketHMAC ? &(*m_TicketHMAC) : nullptr;
+    }
+
+    static constexpr const char* TAG_TLSCONTEXT = "TLSContext";
 
     TLSContext::TLSContext(TLSConfig& config) :
         m_Config{ config.m_SSLConfig },
-        m_TicketContext{ config.m_TicketContext }
+        m_TicketContext{ config.m_TicketContext },
+        m_TicketHMAC{ config.GetTicketHMAC() }
     {
         mbedtls_ssl_init(&m_SSLContext);
 
@@ -74,23 +82,47 @@ namespace lwdn {
         m_CustomVerifyCallback = std::move(callback);
     }
 
+    int WriteSessionTicketWithoutPeerCert(mbedtls_ssl_ticket_context* ticketContext, const mbedtls_ssl_session* session, unsigned char* start, const unsigned char* end, size_t* tlen, uint32_t* lifetime) {
+        // I do NOT recommend ever using const_cast like this!
+        mbedtls_ssl_session* writeableSession = const_cast<mbedtls_ssl_session*>(session);
+        // We want to prevent mbedTLS from storing the peer cert when using TLS 1.2.
+        // At the moment, supporting TLS 1.3 requires enabling the compile flag for retaining the peer cert, which,
+        // in TLS 1.2, results in the peer cert being stored in session tickets. However, since this is not done on
+        // TLS 1.3, we want to keep the behavior consistent (and slightly more efficient), so we will force the
+        // peer cert not to be written in both versions.
+        auto oldCert = writeableSession->peer_cert;
+        writeableSession->peer_cert = nullptr;
+        int result = mbedtls_ssl_ticket_write(ticketContext, session, start, end, tlen, lifetime);
+        writeableSession->peer_cert = oldCert;
+        return result;
+    }
+
     int TLSContext::WriteSSLTicket(const mbedtls_ssl_session* session, unsigned char* start, const unsigned char* end, size_t* tlen, uint32_t* lifetime) {
         if (!m_TicketContext) {
             return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
         }
-        int baseResult = mbedtls_ssl_ticket_write(m_TicketContext, session, start, end, tlen, lifetime);
+        int baseResult = WriteSessionTicketWithoutPeerCert(m_TicketContext, session, start, end, tlen, lifetime);
         if (baseResult != 0) {
             return baseResult;
         }
-        unsigned char* ticketEnd = start + *tlen;
+        size_t ticketInnerSize = *tlen;
+        size_t hmacSize = HMACSHA256::DIGEST_SIZE;
         size_t extraSize = m_TicketExtraData.size();
-        size_t trailerSize = extraSize + sizeof(uint8_t);
+        size_t trailerSize = extraSize + sizeof(uint8_t) + hmacSize;
+        // store this so that the caller can adjust if buffer is too small
+        *tlen += trailerSize;
+        unsigned char* ticketEnd = start + ticketInnerSize;
         if (ticketEnd + trailerSize > end) {
             return MBEDTLS_ERR_SSL_BUFFER_TOO_SMALL;
         }
         memcpy(ticketEnd, m_TicketExtraData.data(), extraSize);
         ticketEnd[extraSize] = extraSize;
-        *tlen += trailerSize;
+        auto hmacPtr = start + ticketInnerSize + trailerSize - hmacSize;
+        int hmacError = m_TicketHMAC->Compute(ByteSpan(start, hmacPtr), WritableByteSpan(hmacPtr, hmacSize));
+        if (hmacError != PSA_SUCCESS) {
+            ESP_LOGE(TAG_TLSCONTEXT, "Failed to compute HMAC for session ticket: 0x%x", hmacError);
+            return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
+        }
         return 0;
     }
 
@@ -98,19 +130,28 @@ namespace lwdn {
         if (!m_TicketContext) {
             return MBEDTLS_ERR_SSL_INTERNAL_ERROR;
         }
-        if (len < m_TicketExtraData.size()) {
-            return MBEDTLS_ERR_SSL_BUFFER_TOO_SMALL;
+        size_t hmacSize = HMACSHA256::DIGEST_SIZE;
+        size_t footerSize = hmacSize + sizeof(uint8_t);
+        if (len < footerSize) {
+            return MBEDTLS_ERR_SSL_BAD_INPUT_DATA;
         }
-        size_t extraSize = buf[len - 1];
-        size_t trailerSize = extraSize + sizeof(uint8_t);
+        unsigned char* hmacPtr = buf + len - hmacSize;
+        if (!m_TicketHMAC->Verify(ByteSpan(buf, hmacPtr), ByteSpan(hmacPtr, hmacSize))) {
+            ESP_LOGE(TAG_TLSCONTEXT, "Failed to verify HMAC for session ticket extras");
+            // most likely expired, although we could be under attack
+            return MBEDTLS_ERR_SSL_SESSION_TICKET_EXPIRED;
+        }
+        size_t extraSize = buf[len - footerSize];
+        size_t trailerSize = extraSize + footerSize;
         if (trailerSize > len) {
             return MBEDTLS_ERR_SSL_BAD_INPUT_DATA;
         }
-        int result = mbedtls_ssl_ticket_parse(m_TicketContext, session, buf, len - trailerSize);
+        unsigned char* extraStart = buf + len - trailerSize;
+        int result = mbedtls_ssl_ticket_parse(m_TicketContext, session, buf, extraStart - buf);
         if (result == 0) {
             // do not do this if parsing failed, otherwise we would restore data from an expired
             // or malicious ticket
-            m_TicketExtraData.assign(buf + len - trailerSize, buf + len - 1);
+            m_TicketExtraData.assign(extraStart, extraStart + extraSize);
         }
         return 0;
     }
