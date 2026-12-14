@@ -14,6 +14,7 @@ import android.util.LruCache;
 
 import java.io.Closeable;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -35,6 +36,7 @@ import androidx.lifecycle.MutableLiveData;
 import cz.spojenka.lwdn.BluetoothLeAdvertisement;
 import cz.spojenka.lwdn.BluetoothLeScan;
 import cz.spojenka.lwdn.util.BLEScanRecordUtil;
+import cz.spojenka.lwt.util.HKDFUtils;
 import kotlin.text.HexExtensionsKt;
 import kotlin.text.HexFormat;
 
@@ -43,6 +45,9 @@ public class InspectionSyncTransceiver implements Closeable {
     private static final String TAG = "InspectionSync";
 
     private static final Duration DEVICE_LOST_TIMEOUT = Duration.ofSeconds(10);
+
+    private static final Duration SECRET_TIME_SLICE = Duration.ofSeconds(30);
+    private static final byte[] SECRET_KDF_KEY_INFO = "inspection-sync:v1".getBytes(StandardCharsets.UTF_8);
 
     private static final int SERVICE_ID_INT = 0x49534E43; // 'ISNC'
     private static final ParcelUuid SERVICE_UUID = new ParcelUuid(BLEScanRecordUtil.uuid32To128(SERVICE_ID_INT));
@@ -168,7 +173,7 @@ public class InspectionSyncTransceiver implements Closeable {
     }
 
     private void continueAdvertisementLoop() {
-        handler.postDelayed(refreshAdvRunnable, delegate.getTimeSliceSize().toMillis());
+        handler.postDelayed(refreshAdvRunnable, SECRET_TIME_SLICE.toMillis());
     }
 
     private void stopAdvertisementLoop() {
@@ -289,9 +294,18 @@ public class InspectionSyncTransceiver implements Closeable {
         seenBy.add(devId);
     }
 
+    private byte[] provideSecretKeyForTime(Instant time) {
+        byte[] master = delegate.provideMasterSecretForTime(time);
+        if (master == null) {
+            return null;
+        }
+        byte[] salt = ByteBuffer.allocate(Long.BYTES).putLong(time.toEpochMilli() / SECRET_TIME_SLICE.toMillis()).array();
+        return HKDFUtils.hkdfSha256(master, salt, SECRET_KDF_KEY_INFO, Crypto.KEY_SIZE);
+    }
+
     private byte[] encryptPayload(byte[] payload) {
         try {
-            byte[] key = delegate.provideKeyForTime(Instant.now(), Crypto.KEY_SIZE);
+            byte[] key = provideSecretKeyForTime(Instant.now());
             if (key == null) {
                 return null;
             }
@@ -306,9 +320,9 @@ public class InspectionSyncTransceiver implements Closeable {
         GeneralSecurityException finalEx = null;
         Instant curTime = Instant.now();
         for (int i = -1; i <= 1; i++) {
-            Instant keyTime = curTime.minus(delegate.getTimeSliceSize().multipliedBy(i));
+            Instant keyTime = curTime.minus(SECRET_TIME_SLICE.multipliedBy(i));
             try {
-                byte[] key = delegate.provideKeyForTime(keyTime, Crypto.KEY_SIZE);
+                byte[] key = provideSecretKeyForTime(keyTime);
                 if (key != null) {
                     //Log.d(TAG, "Trying key " + hex(key));
                     return Crypto.unwrapAndDecrypt(payload, key);
@@ -329,10 +343,7 @@ public class InspectionSyncTransceiver implements Closeable {
     public static interface Delegate {
 
         public int getDeviceID();
-
-        public Duration getTimeSliceSize();
-
-        public byte[] provideKeyForTime(Instant time, int keySize);
+        public byte[] provideMasterSecretForTime(Instant time);
     }
 
     private static class Crypto {

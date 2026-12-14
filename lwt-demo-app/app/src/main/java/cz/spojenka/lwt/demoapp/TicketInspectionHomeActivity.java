@@ -467,7 +467,6 @@ public class TicketInspectionHomeActivity extends BaseActivity {
         private LwtAPIClient lwtClient;
         private RazziaHeartbeatKeeper razziaKeeper;
         private InspectionSyncTransceiver syncTransceiver;
-        private final Duration syncTimeSlice = Duration.ofSeconds(30);
 
         private final MutableLiveData<RazziaState> razziaStateLiveData = new MutableLiveData<>();
         private boolean isRazziaSyncActive = false;
@@ -624,23 +623,8 @@ public class TicketInspectionHomeActivity extends BaseActivity {
         }
 
         @Override
-        public Duration getTimeSliceSize() {
-            return syncTimeSlice;
-        }
-
-        @Override
-        public byte[] provideKeyForTime(Instant time, int keySize) {
-            byte[] secret = repository.getInspectionSecretForTime(time);
-            if (secret == null) {
-                return null;
-            }
-            byte[] saltedSecret = Arrays.copyOf(secret, secret.length + Long.BYTES);
-            ByteBuffer.wrap(saltedSecret, secret.length, Long.BYTES).putLong(time.toEpochMilli() / syncTimeSlice.toMillis());
-            return switch (keySize) {
-                case 16, 32 -> Arrays.copyOf(DigestUtils.sha256(saltedSecret), keySize);
-                case 64 -> DigestUtils.sha512(saltedSecret);
-                default -> throw new IllegalArgumentException("Unsupported key size: " + keySize);
-            };
+        public byte[] provideMasterSecretForTime(Instant time) {
+            return repository.getInspectionSecretForTime(time);
         }
     }
 

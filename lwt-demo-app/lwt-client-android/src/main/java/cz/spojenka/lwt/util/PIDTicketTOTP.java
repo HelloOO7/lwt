@@ -14,17 +14,13 @@ import java.time.Duration;
 public class PIDTicketTOTP extends TicketTOTP {
 
     private static final byte[] SECRET_KEY_INFO = "ticket-totp-seed:v1".getBytes(StandardCharsets.UTF_8);
+    private static final int SEED_SECRET_SIZE = 32;
 
     public PIDTicketTOTP(byte[] secret) {
         super(secret, TimeBasedOneTimePasswordGenerator.TOTP_ALGORITHM_HMAC_SHA256, 6, Duration.ofSeconds(30));
     }
 
     public static byte[] deriveSeedSecret(byte[] ticketSignature, byte[] derivationSecret) {
-        HKDFParameters hkdfParams = new HKDFParameters(derivationSecret, ticketSignature, SECRET_KEY_INFO);
-        HKDFBytesGenerator hkdf = new HKDFBytesGenerator(SHA256Digest.newInstance());
-        hkdf.init(hkdfParams);
-        byte[] seed = new byte[hkdf.getDigest().getDigestSize()];
-        hkdf.generateBytes(seed, 0, seed.length);
-        return seed;
+        return HKDFUtils.hkdfSha256(ticketSignature, derivationSecret, SECRET_KEY_INFO, SEED_SECRET_SIZE);
     }
 }
