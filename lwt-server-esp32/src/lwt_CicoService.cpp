@@ -11,6 +11,7 @@
 #include "esp_log.h"
 #include "Base32.h"
 #include "MessageDigest.h"
+#include "HKDF.h"
 #include "flatbuffer_lwttime.h"
 #include "lwdn_WifiNanLink.h"
 #include "lwdn_BleLink.h"
@@ -383,7 +384,7 @@ namespace lwt {
         ByteVector signature;
         SignETD(etd, &signature);
 
-        auto totpSeed = DeriveTotpSeed(signature);
+        ByteVector totpSeed = DeriveTotpSeed(signature);
 
         LwtOffsetDateTime issuedAtAbsolute = IsoToFlatLwt(OffsetDateTime::of_local_epoch_seconds(epochMs / 1000));
 
@@ -506,16 +507,20 @@ namespace lwt {
         return builder.CreateVector(m_SeedDerivationSecret);
     }
 
-    SHA256Hash CicoService::DeriveTotpSeed(const ByteSpan& ticketSignature) {
+    ByteVector CicoService::DeriveTotpSeed(const ByteSpan& ticketSignature) {
         std::lock_guard lock(m_SeedDerivationMutex);
 
         UpdateSeedDerivationSecret();
 
-        ByteVector mergedSecret;
-        mergedSecret.insert(mergedSecret.end(), ticketSignature.begin(), ticketSignature.end());
-        mergedSecret.insert(mergedSecret.end(), m_SeedDerivationSecret.begin(), m_SeedDerivationSecret.end());
+        ByteVector secret(m_Config.TotpSeedSize);
 
-        return MessageDigest::SHA256(mergedSecret);
+        int res = HKDF_SHA256::Compute(m_SeedDerivationSecret, ticketSignature, ByteSpan((const uint8_t*)m_Config.TotpKeyInfo.c_str(), m_Config.TotpKeyInfo.length()), secret);
+        if (res != PSA_SUCCESS) {
+            ESP_LOGE(TAG, "Failed to derive TOTP seed: %d", res);
+            return ByteVector();
+        }
+
+        return secret;
     }
 
     void CicoService::UpdateSeedDerivationSecret() {

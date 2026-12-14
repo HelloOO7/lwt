@@ -21,6 +21,8 @@ tickets:
   activation-protection: 60
   max-validity-backlog: "P3D" # DPP 3 day prague ticket
   permitted-tariffs: "PID"
+  totp-kdf-info: "ticket-totp-seed:v1"
+  totp-seed-size: 32
   cico:
     allow-self-checkout: true
     # only sessions that have been inactive for 30 minutes are allowed to be cleared without a check-out

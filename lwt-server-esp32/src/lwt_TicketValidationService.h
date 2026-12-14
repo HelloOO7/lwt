@@ -22,6 +22,8 @@ namespace lwt {
     struct TicketValidationConfig {
         std::string TariffSystemID;
         std::string TicketIssuerID;
+        std::string TotpKeyInfo;
+        size_t TotpSeedSize;
         int64_t PreauthorizationGracePeriodMs;
         int64_t ValidationProtectionPeriodMs;
         int64_t CicoConfirmationTokenExpiryMs;

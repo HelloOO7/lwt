@@ -4,9 +4,10 @@
 #include "CryptoTypes.h"
 #include "CommonTypes.h"
 
-template<psa_algorithm_t Alg, typename THash>
+template<psa_algorithm_t MdAlg, typename THash>
 class HMAC {
 public:
+    static constexpr psa_algorithm_t ALG = PSA_ALG_HMAC(MdAlg);
     static constexpr size_t DIGEST_SIZE = THash{}.size();
     static constexpr size_t KEY_SIZE = DIGEST_SIZE;
 
@@ -42,19 +43,19 @@ public:
 
     static void FillKeyAttributes(psa_key_attributes_t& keyAttributes) {
         psa_set_key_usage_flags(&keyAttributes, PSA_KEY_USAGE_SIGN_MESSAGE | PSA_KEY_USAGE_VERIFY_MESSAGE);
-        psa_set_key_algorithm(&keyAttributes, Alg);
+        psa_set_key_algorithm(&keyAttributes, ALG);
         psa_set_key_type(&keyAttributes, PSA_KEY_TYPE_HMAC);
         psa_set_key_bits(&keyAttributes, KEY_SIZE * 8);
     }
 
-    static HMAC<Alg, THash> ImportKey(const ByteSpan& keyData) {
+    static HMAC<MdAlg, THash> ImportKey(const ByteSpan& keyData) {
         psa_key_attributes_t keyAttributes = PSA_KEY_ATTRIBUTES_INIT;
         FillKeyAttributes(keyAttributes);
 
         psa_key_id_t keyId;
         assert(psa_import_key(&keyAttributes, keyData.data(), keyData.size(), &keyId) == PSA_SUCCESS);
 
-        return HMAC<Alg, THash>(keyId, true);
+        return HMAC<MdAlg, THash>(keyId, true);
     }
 
     static psa_key_id_t GenerateVolatileKey() {
@@ -69,7 +70,7 @@ public:
 
     int Compute(const ByteSpan& message, const WritableByteSpan& hash) const {
         size_t hashLen = 0;
-        return psa_mac_compute(m_KeyId, Alg, message.data(), message.size(), hash.data(), hash.size(), &hashLen);
+        return psa_mac_compute(m_KeyId, ALG, message.data(), message.size(), hash.data(), hash.size(), &hashLen);
     }
 
     void Compute(const ByteSpan& message, THash& hash) const {
@@ -92,9 +93,8 @@ public:
     }
 };
 
-
-using HMACSHA1 = HMAC<PSA_ALG_HMAC(PSA_ALG_SHA_1), SHA1Hash>;
-using HMACSHA256 = HMAC<PSA_ALG_HMAC(PSA_ALG_SHA_256), SHA256Hash>;
-using HMACSHA512 = HMAC<PSA_ALG_HMAC(PSA_ALG_SHA_512), SHA512Hash>;
+using HMACSHA1 = HMAC<PSA_ALG_SHA_1, SHA1Hash>;
+using HMACSHA256 = HMAC<PSA_ALG_SHA_256, SHA256Hash>;
+using HMACSHA512 = HMAC<PSA_ALG_SHA_512, SHA512Hash>;
 
 ByteVector HMACForDigestType(mbedtls_md_type_t digestType, const ByteSpan& key, const ByteSpan& message);

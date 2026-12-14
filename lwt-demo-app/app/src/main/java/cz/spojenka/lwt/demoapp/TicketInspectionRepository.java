@@ -367,7 +367,7 @@ public class TicketInspectionRepository {
     public boolean isCicoCheckedOut(LitackaETD etd, Set<UUID> blacklist) {
         // this should only be called on a trusted ticket, so data absence is not checked
         UUID uuid = UUID.fromString(bindEtd(etd).getCicoSessionId());
-        return !blacklist.contains(uuid);
+        return blacklist.contains(uuid);
     }
 
     private TicketETDParser bindEtd(LitackaETD etd) {

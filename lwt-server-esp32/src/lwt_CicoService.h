@@ -126,7 +126,7 @@ namespace lwt {
 
         flatbuffers::Offset<flatbuffers::Vector<uint8_t>> GetSeedDerivationSecretToFlatbuffer(flatbuffers::FlatBufferBuilder& builder);
         void UpdateSeedDerivationSecret();
-        SHA256Hash DeriveTotpSeed(const ByteSpan& ticketSignature);
+        ByteVector DeriveTotpSeed(const ByteSpan& ticketSignature);
 
         flatbuffers::Offset<flatbuffers::Vector<flatbuffers::Offset<LwdnAddress>>> GetDeviceAddressesToFlatbuffer(flatbuffers::FlatBufferBuilder& builder);
 

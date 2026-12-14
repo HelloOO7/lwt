@@ -302,7 +302,7 @@ public class TicketInspectionHomeActivity extends BaseActivity {
         if (!checkNoCicoData(etd)) {
             return;
         }
-        if (ignoreCheckedOut || !checkNotCheckedOut(time, etd)) {
+        if (!ignoreCheckedOut && !checkNotCheckedOut(time, etd)) {
             return;
         }
         if (!checkCorrectCicoDevice(etd)) {
